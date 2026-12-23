@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027年カウントダウン</title>
+<meta name="claude:search" content="2027年1月1日0時(JST)までの残り時間を日・時間・分・秒で表示する、近未来SF風のHUD型カウントダウンページ。2026年の経過率バーとリング表示付き。サイバーパンク風、ネオンブルーのデザイン。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Noto+Sans+JP:wght@300;500;800&family=Tomorrow:wght@800&family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: 漆黒の宇宙背景 + ネオンシアンのHUD。中央に4つのパネル、下に年内経過バー。 */
+:root{
+  --bg:#03050b;
+  --panel:rgba(8,18,32,.6);
+  --line:rgba(34,227,255,.22);
+  --accent:#22e3ff;
+  --accent-2:#7c5cff;
+  --text:#e6f7ff;
+  --muted:#6f8199;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Noto Sans JP",system-ui,sans-serif;
+  min-height:100%;
+  overflow-x:hidden;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:32px 16px;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%);
+  opacity:.35;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(255,255,255,.025) 3px 4px);
+}
+.glow{position:fixed;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.18;pointer-events:none;z-index:0}
+.glow.a{background:var(--accent-2);top:-28vmax;left:-22vmax}
+.glow.b{background:var(--accent);bottom:-32vmax;right:-22vmax}
+
+.wrap{
+  position:relative;z-index:1;
+  width:min(960px,100%);
+  display:flex;flex-direction:column;align-items:center;gap:28px;
+  text-align:center;
+}
+.top{
+  width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
+  font:500 12px Orbitron,monospace;letter-spacing:.18em;color:var(--muted);
+}
+.status{display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 10px var(--accent);margin-right:10px;
+  animation:pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse{50%{opacity:.2}}
+
+.title{
+  font:800 clamp(34px,7vw,72px) Orbitron,"Noto Sans JP",sans-serif;
+  letter-spacing:.06em;line-height:1.1;
+  text-shadow:0 0 28px rgba(34,227,255,.45);
+  text-wrap:balance;
+}
+.title span{color:var(--accent)}
+.sub{color:var(--muted);font-weight:300;letter-spacing:.08em}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+
+.unit{
+  position:relative;overflow:hidden;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:4px;
+  padding:22px 12px 18px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+.unit::before{
+  content:"";position:absolute;top:-1px;left:-1px;width:36px;height:2px;
+  background:var(--accent);box-shadow:0 0 12px var(--accent);
+}
+.unit::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(34,227,255,.12) 50%,transparent 65%);
+  transform:translateX(-100%);
+  animation:sweep 6s ease-in-out infinite;
+}
+.unit:nth-child(2)::after{animation-delay:1.5s}
+.unit:nth-child(3)::after{animation-delay:3s}
+.unit:nth-child(4)::after{animation-delay:4.5s}
+@keyframes sweep{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+.face{position:relative;width:132px;height:132px;display:grid;place-items:center}
+.face svg{position:absolute;inset:0;width:100%;height:100%}
+.face .spin{transform-origin:66px 66px;animation:spin 22s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.face .track{stroke:rgba(34,227,255,.12)}
+.face .arc{
+  stroke:var(--accent);stroke-linecap:round;
+  transform:rotate(-90deg);transform-origin:66px 66px;
+  transition:stroke-dashoffset .5s linear;
+  filter:drop-shadow(0 0 6px var(--accent));
+}
+.face .tick{stroke:var(--accent-2);opacity:.7}
+
+.num{
+  font:800 clamp(28px,4.2vw,36px) Orbitron,sans-serif;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 0 14px rgba(34,227,255,.6);
+  position:relative;z-index:1;
+}
+.lbl{font:500 11px Orbitron,sans-serif;letter-spacing:.22em;color:var(--muted)}
+.lbl small{display:block;font:300 12px "Noto Sans JP",sans-serif;letter-spacing:.2em;margin-top:2px}
+
+.flip{animation:flip .45s ease}
+@keyframes flip{
+  0%{transform:translateY(-35%);opacity:0;filter:blur(3px)}
+  100%{transform:none;opacity:1;filter:none}
+}
+
+.year{width:100%}
+.row{
+  display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;
+  font-size:13px;color:var(--muted);letter-spacing:.08em;margin-bottom:10px;
+  font-variant-numeric:tabular-nums;
+}
+.row b{font:800 16px Orbitron,sans-serif;color:var(--accent);letter-spacing:.04em}
+.bar{position:relative;height:6px;border-radius:3px;overflow:hidden;background:rgba(34,227,255,.12)}
+.bar i{
+  position:absolute;top:0;bottom:0;left:0;width:0;border-radius:3px;
+  background:linear-gradient(90deg,var(--accent-2),var(--accent));
+  box-shadow:0 0 14px var(--accent);
+  transition:width .5s linear;
+}
+.msg{color:var(--accent);font-size:15px;letter-spacing:.08em;min-height:1.6em}
+
+/* 一行表示：カード・リングを外す */
+.grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:14px 36px;width:100%}
+.unit{display:flex;flex-direction:row;align-items:baseline;gap:2px;background:none;border:0;border-radius:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+.unit::before,.unit::after{display:none}
+.face{display:block;width:auto;height:auto}
+.face svg{display:none}
+.num{font-size:clamp(36px,6vw,56px)}
+.lbl{font-size:0}
+.lbl small{display:inline;font-size:18px;margin-top:0;letter-spacing:.12em;color:var(--muted)}
+
+.flip{animation:none}
+
+.num{display:inline-block;text-align:center}
+
+.unit:first-child{flex-basis:100%;justify-content:center}
+
+.title{font-size:clamp(18px,3.2vw,32px)}
+
+.title{font-family:"Tomorrow","Noto Sans JP",sans-serif;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.title .prompt{color:var(--accent-2)}
+.cursor{color:var(--accent);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* HUD風の選折り枕と走査線 */
+.grid{
+  position:relative;overflow:hidden;
+  padding:34px 36px;
+  border:1px solid var(--line);
+  background:
+    linear-gradient(var(--accent),var(--accent)) left top/22px 2px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) left top/2px 22px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) right top/22px 2px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) right top/2px 22px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) left bottom/22px 2px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) left bottom/2px 22px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) right bottom/22px 2px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) right bottom/2px 22px no-repeat,
+    linear-gradient(180deg,rgba(34,227,255,.07),rgba(124,92,255,.03));
+  box-shadow:inset 0 0 40px rgba(34,227,255,.05),0 0 30px rgba(34,227,255,.08);
+}
+.grid::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  box-shadow:0 0 18px var(--accent);
+  animation:scan 4s linear infinite;pointer-events:none;
+}
+@keyframes scan{from{top:0}to{top:100%}}
+
+/* タイトルのグラデーションとグリッチ */
+.title{
+  position:relative;
+  background:linear-gradient(90deg,#f2fdff 0%,var(--accent) 55%,var(--accent-2) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;
+  filter:drop-shadow(0 0 12px rgba(34,227,255,.4));
+}
+.title .prompt,.title .cursor{-webkit-background-clip:border-box;background-clip:border-box}
+.title .prompt{color:var(--accent-2)}
+.title::before,.title::after{
+  content:attr(data-text);
+  position:absolute;left:0;top:0;width:100%;
+  pointer-events:none;
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;
+}
+.title::before{color:#ff2bd6;animation:glitchA 3.2s infinite steps(1)}
+.title::after{color:var(--accent);animation:glitchB 3.2s infinite steps(1)}
+@keyframes glitchA{
+  0%,100%{clip-path:inset(0 0 100% 0);transform:translate(0)}
+  10%{clip-path:inset(15% 0 60% 0);transform:translate(-4px,0)}
+  20%{clip-path:inset(70% 0 8% 0);transform:translate(3px,0)}
+  30%{clip-path:inset(40% 0 35% 0);transform:translate(-2px,0)}
+  40%{clip-path:inset(0 0 100% 0);transform:translate(0)}
+}
+@keyframes glitchB{
+  0%,100%{clip-path:inset(0 0 100% 0);transform:translate(0)}
+  12%{clip-path:inset(60% 0 10% 0);transform:translate(4px,0)}
+  24%{clip-path:inset(10% 0 75% 0);transform:translate(-3px,0)}
+  36%{clip-path:inset(50% 0 25% 0);transform:translate(2px,0)}
+  44%{clip-path:inset(0 0 100% 0);transform:translate(0)}
+}
+
+.title::before,.title::after{display:none}
+
+.title .ja{font-family:"LINE Seed JP",sans-serif;font-weight:700;font-size:.6em;letter-spacing:0}
+
+/* 宇宙風の背景：星空とネビュラ */
+body{
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse at 20% 10%,rgba(124,92,255,.2),transparent 55%),
+    radial-gradient(ellipse at 85% 90%,rgba(34,227,255,.14),transparent 55%),
+    radial-gradient(1px 1px at 20px 30px,#fff,transparent),
+    radial-gradient(1px 1px at 120px 80px,#cfefff,transparent),
+    radial-gradient(1.5px 1.5px at 200px 150px,#fff,transparent),
+    radial-gradient(1px 1px at 300px 40px,#aee,transparent),
+    radial-gradient(1px 1px at 380px 210px,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 460px 120px,#fff,transparent),
+    radial-gradient(1px 1px at 90px 260px,#fff,transparent),
+    radial-gradient(1px 1px at 250px 280px,#cfefff,transparent),
+    radial-gradient(1px 1px at 430px 290px,#fff,transparent);
+  background-size:100% 100%,100% 100%,500px 300px,500px 300px,500px 300px,500px 300px,500px 300px,500px 300px,500px 300px,500px 300px,500px 300px;
+  background-repeat:no-repeat,no-repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat;
+}
+
+.grid{border:0;padding:0;background:none;box-shadow:none}
+.grid::after{display:none}
+
+/* 日と分の中心を揃える：下段は同幅の3列 */
+.grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:14px 22px;width:max-content;max-width:100%}
+.unit{white-space:nowrap}
+.unit:first-child{grid-column:1/-1}
+@media (max-width:640px){
+  .grid{gap:10px 12px}
+  .num{width:1.9em;font-size:28px}
+}
+
+.unit:first-child{padding-bottom:16px;background:linear-gradient(90deg,transparent,rgba(230,247,255,.6),transparent) bottom/100% 1px no-repeat}
+
+/* 「分」を中央に、「日」も中央に揃える：左右の列は同幅 */
+.grid{display:grid;grid-template-columns:1fr auto 1fr;column-gap:20px;row-gap:14px;align-items:baseline;width:min(560px,100%);max-width:100%}
+.unit:first-child{grid-column:1/-1;justify-self:stretch;background:linear-gradient(90deg,transparent,rgba(230,247,255,.6),transparent) bottom/min(100%,340px) 1px no-repeat}
+.unit:nth-child(2){grid-column:1;justify-self:end}
+.unit:nth-child(3){grid-column:2;justify-self:center}
+.unit:nth-child(4){grid-column:3;justify-self:start}
+
+/* 各桁を同じ幅にして、数字が変わってもずれないように */
+.num i{display:inline-block;width:.92em;text-align:center;font-style:normal}
+
+.num{transform:scaleX(.7);margin-right:-.3em}
+
+.msg{display:none}
+
+.top{display:none}
+
+.lbl small{display:inline-block;transform:scaleX(.8);margin-right:-.4em}
+
+/* 時間・分・秒の単位を消し、コロンでつなぐ */
+.unit:nth-child(n+2) .lbl{display:none}
+.unit:nth-child(2)::after,.unit:nth-child(3)::after{
+  display:block;position:absolute;inset:auto;
+  left:calc(100% + 3px);top:40%;transform:translate(-50%,-50%);
+  content:":";
+  font:800 clamp(20px,3.4vw,32px) "Tomorrow",sans-serif;
+  color:var(--text);
+  text-shadow:0 0 14px rgba(34,227,255,.6);
+  background:none;animation:none;
+}
+
+/* 数字のネオングロー */
+.num{
+  color:#f2fdff;
+  text-shadow:0 0 3px rgba(255,255,255,.7),0 0 10px rgba(34,227,255,.6),0 0 22px rgba(34,227,255,.35);
+}
+
+.unit:first-child .lbl small{color:var(--muted)}
+
+/* タイトル・残り日数・時刻を一行に並べる */
+.wrap{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 28px}
+.grid{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;width:auto;gap:0}
+.unit:first-child{grid-column:auto;background:none;padding-bottom:0;gap:0}
+.unit:first-child::before{
+  display:inline-block;position:static;inset:auto;width:auto;height:auto;
+  content:"あと";background:none;box-shadow:none;animation:none;
+  font:500 18px Orbitron,"Noto Sans JP",sans-serif;
+  color:#f2fdff;letter-spacing:.12em;margin-right:.05em;align-self:center;text-shadow:0 0 2px rgba(255,255,255,.6),0 0 8px rgba(34,227,255,.45),0 0 18px rgba(34,227,255,.25);
+}
+
+.title{flex-basis:100%;width:100%}
+
+.lbl small,.unit:first-child::before{font-family:"LINE Seed JP",sans-serif;font-weight:700}
+
+/* コロンを消し、時間・分・秒の表記に戻す */
+.unit:nth-child(2)::after,.unit:nth-child(3)::after{display:none}
+.unit:nth-child(n+2){flex-direction:row;align-items:baseline;gap:0}
+.unit:nth-child(n+2) .lbl{display:inline}
+
+.unit:first-child .num{margin-right:-.15em}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="glow a"></div>
+<div class="glow b"></div>
+
+<main class="wrap">
+  <header class="top">
+    <span class="status"><i class="dot"></i><span id="clock">--:--:--</span>&nbsp;JST</span>
+  </header>
+
+  <h1 class="title" data-text="2027年まで">2027<span class="ja">年まで</span></h1>
+
+  <section class="grid" aria-label="残り時間">
+    <div class="unit">
+      <div class="face">
+        <svg viewBox="0 0 132 132" aria-hidden="true">
+          <circle class="track" cx="66" cy="66" r="60" fill="none" stroke-width="2"/>
+          <circle class="spin tick" cx="66" cy="66" r="52" fill="none" stroke-width="2" stroke-dasharray="2 9"/>
+          <circle class="arc" id="ring-d" cx="66" cy="66" r="60" fill="none" stroke-width="4" stroke-dasharray="376.99" stroke-dashoffset="376.99"/>
+        </svg>
+        <div class="num" id="d">--</div>
+      </div>
+      <div class="lbl">DAYS<small>日</small></div>
+    </div>
+
+    <div class="unit">
+      <div class="face">
+        <svg viewBox="0 0 132 132" aria-hidden="true">
+          <circle class="track" cx="66" cy="66" r="60" fill="none" stroke-width="2"/>
+          <circle class="spin tick" cx="66" cy="66" r="52" fill="none" stroke-width="2" stroke-dasharray="2 9"/>
+          <circle class="arc" id="ring-h" cx="66" cy="66" r="60" fill="none" stroke-width="4" stroke-dasharray="376.99" stroke-dashoffset="376.99"/>
+        </svg>
+        <div class="num" id="h">--</div>
+      </div>
+      <div class="lbl">HOURS<small>時間</small></div>
+    </div>
+
+    <div class="unit">
+      <div class="face">
+        <svg viewBox="0 0 132 132" aria-hidden="true">
+          <circle class="track" cx="66" cy="66" r="60" fill="none" stroke-width="2"/>
+          <circle class="spin tick" cx="66" cy="66" r="52" fill="none" stroke-width="2" stroke-dasharray="2 9"/>
+          <circle class="arc" id="ring-m" cx="66" cy="66" r="60" fill="none" stroke-width="4" stroke-dasharray="376.99" stroke-dashoffset="376.99"/>
+        </svg>
+        <div class="num" id="m">--</div>
+      </div>
+      <div class="lbl">MINUTES<small>分</small></div>
+    </div>
+
+    <div class="unit">
+      <div class="face">
+        <svg viewBox="0 0 132 132" aria-hidden="true">
+          <circle class="track" cx="66" cy="66" r="60" fill="none" stroke-width="2"/>
+          <circle class="spin tick" cx="66" cy="66" r="52" fill="none" stroke-width="2" stroke-dasharray="2 9"/>
+          <circle class="arc" id="ring-s" cx="66" cy="66" r="60" fill="none" stroke-width="4" stroke-dasharray="376.99" stroke-dashoffset="376.99"/>
+        </svg>
+        <div class="num" id="s">--</div>
+      </div>
+      <div class="lbl">SECONDS<small>秒</small></div>
+    </div>
+  </section>
+
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+
+<script>
+const TARGET = new Date("2027-01-01T00:00:00+09:00").getTime();
+const YEAR_START = new Date("2026-01-01T00:00:00+09:00").getTime();
+const C = 376.99; // 2π × 60
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+
+function setNum(el, val){
+  if (el.textContent === val) return;
+  el.innerHTML = [...val].map(c => '<i>' + c + '</i>').join("");
+  el.classList.remove("flip");
+  void el.offsetWidth;
+  el.classList.add("flip");
+}
+function setRing(id, p){
+  $(id).style.strokeDashoffset = String(C * (1 - Math.min(Math.max(p, 0), 1)));
+}
+
+function tick(){
+  const now = Date.now();
+
+  $("clock").textContent = new Date(now).toLocaleTimeString("ja-JP", {
+    timeZone: "Asia/Tokyo", hour12: false
+  });
+
+  const yearPct = Math.min(Math.max((now - YEAR_START) / (TARGET - YEAR_START), 0), 1) * 100;
+
+  let diff = TARGET - now;
+  if (diff <= 0){
+    ["d","h","m","s"].forEach(k => setNum($(k), "00"));
+    ["d","h","m","s"].forEach(k => setRing("ring-" + k, 1));
+    $("msg").textContent = "2027年、明けましておめでとうございます";
+    return;
+  }
+
+  const total = Math.floor(diff / 1000);
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+
+  setNum($("d"), String(d));
+  setNum($("h"), pad(h));
+  setNum($("m"), pad(m));
+  setNum($("s"), pad(s));
+
+  setRing("ring-d", yearPct / 100);
+  setRing("ring-h", h / 24);
+  setRing("ring-m", m / 60);
+  setRing("ring-s", s / 60);
+
+  $("msg").textContent = d === 0
+    ? "今年もあと1日です"
+    : "新年まで、あと " + d + " 日";
+}
+
+tick();
+setInterval(tick, 250);
+</script>
+</body>
+</html>
