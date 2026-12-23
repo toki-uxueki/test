@@ -267,7 +267,7 @@ body{
 .unit:first-child{padding-bottom:16px;background:linear-gradient(90deg,transparent,rgba(230,247,255,.6),transparent) bottom/100% 1px no-repeat}
 
 /* 「分」を中央に、「日」も中央に揃える：左右の列は同幅 */
-.grid{display:grid;grid-template-columns:1fr auto 1fr;column-gap:40px;row-gap:14px;align-items:baseline;width:min(560px,100%);max-width:100%}
+.grid{display:grid;grid-template-columns:1fr auto 1fr;column-gap:20px;row-gap:14px;align-items:baseline;width:min(560px,100%);max-width:100%}
 .unit:first-child{grid-column:1/-1;justify-self:stretch;background:linear-gradient(90deg,transparent,rgba(230,247,255,.6),transparent) bottom/min(100%,340px) 1px no-repeat}
 .unit:nth-child(2){grid-column:1;justify-self:end}
 .unit:nth-child(3){grid-column:2;justify-self:center}
@@ -276,9 +276,33 @@ body{
 /* 各桁を同じ幅にして、数字が変わってもずれないように */
 .num i{display:inline-block;width:.92em;text-align:center;font-style:normal}
 
-.num{transform:scaleX(.9)}
+.num{transform:scaleX(.8)}
 
 .msg{display:none}
+
+.top{display:none}
+
+.unit:nth-child(2) .lbl small{display:inline-block;transform:scaleX(.65)}
+
+/* 時間・分・秒の単位を消し、コロンでつなぐ */
+.unit:nth-child(n+2) .lbl{display:none}
+.unit:nth-child(2)::after,.unit:nth-child(3)::after{
+  display:block;position:absolute;inset:auto;
+  left:calc(100% + 10px);top:40%;transform:translate(-50%,-50%);
+  content:":";
+  font:800 clamp(20px,3.4vw,32px) "Tomorrow",sans-serif;
+  color:var(--text);
+  text-shadow:0 0 14px rgba(34,227,255,.6);
+  background:none;animation:none;
+}
+
+/* 数字のネオングロー */
+.num{
+  color:#f2fdff;
+  text-shadow:0 0 3px rgba(255,255,255,.7),0 0 10px rgba(34,227,255,.6),0 0 22px rgba(34,227,255,.35);
+}
+
+.unit:first-child .lbl small{color:#f2fdff}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -390,7 +414,7 @@ function tick(){
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
 
-  setNum($("d"), pad(d));
+  setNum($("d"), String(d));
   setNum($("h"), pad(h));
   setNum($("m"), pad(m));
   setNum($("s"), pad(s));
